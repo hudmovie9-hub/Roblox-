@@ -1,0 +1,28 @@
+name: render
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      VIDEO: 05_twin_rule
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: ls -la && unzip -oq twin_rule_code.zip
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: cd code && npm install --no-audit --no-fund
+      - run: cd code && npm run gates
+      - run: |
+          cd code
+          mkdir -p out
+          npx remotion render src/index.ts Preview out/twin_rule.mp4 --codec h264 --crf 18 --timeout=240000 --concurrency=2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: twin-rule-video
+          path: code/out/twin_rule.mp4
